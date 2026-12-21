@@ -19,6 +19,27 @@
 #include "../include/fermion_links_milc.h"
 #endif
 
+/* Resident HISQ links (WANT_FL_RESIDENT, or GPU_FL_RESIDENT with CMake):
+   QUDA builds the smeared links from the gauge field and keeps them on
+   the GPU, where the solvers and the fermion force use them; the host
+   copies are not built.  Every consumer of the links must therefore be a
+   QUDA call that supports them. */
+#ifdef USE_FL_RESIDENT
+#if FERM_ACTION != HISQ
+#error "USE_FL_RESIDENT needs the HISQ action"
+#endif
+#if !defined(HAVE_QUDA) || !defined(USE_FL_GPU) || !defined(USE_FF_GPU) || !defined(USE_CG_GPU)
+#error "USE_FL_RESIDENT needs QUDA with the fermion links, fermion force and CG on the GPU"
+#endif
+#if defined(HAVE_QOP) || defined(HAVE_GRID) || defined(DBLSTORE_FN) || defined(CHEM_POT) || defined(DM_DEPS) || defined(DM_DU0)
+#error "USE_FL_RESIDENT cannot be used with QOP, Grid, DBLSTORE_FN, CHEM_POT, DM_DEPS or DM_DU0, which read the fermion links on the host"
+#endif
+#include <quda_milc_interface.h>
+#ifndef QUDA_MILC_HAVE_RESIDENT_LINKS
+#error "USE_FL_RESIDENT needs a QUDA with QUDA_MILC_HAVE_RESIDENT_LINKS"
+#endif
+#endif
+
 /* Define the fermion links "class" for FN-type actions.
 
    Design considerations:

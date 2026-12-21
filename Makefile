@@ -602,6 +602,7 @@ ifeq ($(strip ${WANTQUDA}),true)
   WANT_FN_CG_GPU ?= #true
   WANT_FL_GPU ?= #true
   WANT_FF_GPU ?= #true
+  WANT_FL_RESIDENT ?= #true # keep the HISQ smeared links on the GPU (needs FL, FF and FN_CG on the GPU)
   WANT_GF_GPU ?= #true
   WANT_EIG_GPU ?= #true
   WANT_GSMEAR_GPU ?= #true
@@ -1306,6 +1307,10 @@ endif
 ifeq ($(strip ${WANT_FF_GPU}),true)
   HAVE_FF_GPU = true
   CGPU += -DUSE_FF_GPU
+endif
+
+ifeq ($(strip ${WANT_FL_RESIDENT}),true)
+  CGPU += -DUSE_FL_RESIDENT
 endif
 
 ifeq ($(strip ${WANT_EIG_GPU}),true)
