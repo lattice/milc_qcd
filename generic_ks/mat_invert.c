@@ -530,7 +530,7 @@ int mat_invert_mg_field_gpu(su3_vector *t_src, su3_vector *t_dest,
 
 #ifdef MULTIGRID
   char myname[] = "mat_invert_mg_field_gpu";
-  QudaInvertArgs_t inv_args;
+  QudaInvertArgs_t inv_args = {0};
   int i;
   double dtimec = -dclock();
 #ifdef CGTIME
@@ -1002,7 +1002,7 @@ int mat_invert_block_mg(su3_vector **src, su3_vector **dst,
 
 #ifdef MULTIGRID
   char myname[] = "mat_invert_block_mg";
-  QudaInvertArgs_t inv_args;
+  QudaInvertArgs_t inv_args = {0};
   int i;
   double dtimec = -dclock();
 #ifdef CGTIME

@@ -102,7 +102,7 @@ int ks_multicg_offset_field_gpu(
     return 0;
   }
 
-  QudaInvertArgs_t inv_args;
+  QudaInvertArgs_t inv_args = {0};
 
   if(qic[0].parity == EVEN){
     inv_args.evenodd = QUDA_EVEN_PARITY;

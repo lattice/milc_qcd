@@ -328,7 +328,7 @@ void dslash_fn_field( su3_vector *src, su3_vector *dest, int parity,
     node0_printf("%s: fn, notify: Signal QUDA to refresh links\n", __func__);
   }
 
-  QudaInvertArgs_t inv_args;
+  QudaInvertArgs_t inv_args = {0};
   inv_args.naik_epsilon = fn->eps_naik;
 #if (FERM_ACTION==HISQ)
   inv_args.tadpole = 1.0;

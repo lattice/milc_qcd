@@ -213,7 +213,7 @@ int bicgilu_cl_field_gpu ( // Return value is number of iterations taken
   // setup QUDA
   initialize_quda();
   
-  QudaInvertArgs_t inv_args;
+  QudaInvertArgs_t inv_args = {0};
   inv_args.max_iter          = qic->max*qic->nrestart;
 #ifdef MAX_MIXED
   inv_args.mixed_precision = 2;

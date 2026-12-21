@@ -1603,7 +1603,7 @@ exact_current_quda(Real *jlow_mu1, Real *jlow_mu2, int nmass, Real masses[], imp
     node0_printf("%s: fn, notify: Signal QUDA to refresh links\n", __func__);
   }
 
-  QudaInvertArgs_t inv_args; // To set invertParams and gaugeParams in QUDA
+  QudaInvertArgs_t inv_args = {0}; // To set invertParams and gaugeParams in QUDA
   inv_args.mixed_precision = 0;
   inv_args.naik_epsilon = fn_mass->eps_naik;
 #if (FERM_ACTION==HISQ)

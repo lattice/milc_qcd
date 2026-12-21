@@ -133,7 +133,7 @@ load_evecs_quda(imp_ferm_links_t *fn_mass, int load_other_parity){
      QUDA restores a preserved space without checking that the links changed. */
   qudaCleanUpDeflationSpace();
   
-  QudaInvertArgs_t inv_args;
+  QudaInvertArgs_t inv_args = {0};
   inv_args.mixed_precision = 0;
   inv_args.naik_epsilon = fn_mass->eps_naik;
   inv_args.max_iter = 1; // Disables deflation and sets CG's max_iter=1 for computing eigenvectors

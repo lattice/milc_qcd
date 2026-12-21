@@ -42,7 +42,7 @@ int ks_congrad_block_parity_gpu(int nsrc, su3_vector **t_src, su3_vector **t_des
 
   char myname[] = "ks_congrad_block_parity_gpu";
 
-  QudaInvertArgs_t inv_args;
+  QudaInvertArgs_t inv_args = {0};
   int i;
   double dtimec = -dclock();
 #ifdef CGTIME
