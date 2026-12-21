@@ -15,7 +15,12 @@
 int update_h_rhmc( Real eps, su3_vector **multi_x ){
   int iters;
 #ifdef FN
+#ifdef USE_FL_RESIDENT
+  /* The site links are unchanged, so QUDA's resident copy still matches them */
+  invalidate_fermion_links_keep_quda_gauge(fn_links);
+#else
   invalidate_fermion_links(fn_links);
+#endif
 #endif
   /*  node0_printf("update_h_rhmc:\n"); */
   /* gauge field force */

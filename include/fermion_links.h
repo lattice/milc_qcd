@@ -282,6 +282,9 @@ fermion_links_t *create_fermion_links_hisq(int precision, int n_naiks,
 			   double eps_naik[], int phases_in, su3_matrix *links);
 void destroy_fermion_links_hisq(fermion_links_t *fl);
 void invalidate_fermion_links(fermion_links_t *fl);
+#ifdef USE_FL_RESIDENT
+void invalidate_fermion_links_keep_quda_gauge(fermion_links_t *fl);
+#endif
 void restore_fermion_links_hisq(fermion_links_t *fl, int precision,
 				int phases_in, su3_matrix *links);
 ks_action_paths_hisq *get_action_paths_hisq(fermion_links_t *fl);

@@ -153,7 +153,13 @@ static void restore_links(void){
   qudaGaugeResidentRestore();
 #endif
 #ifdef FN
+#if defined(USE_FL_RESIDENT) && defined(FG_QUDA_GAUGE)
+  /* QUDA restored the resident copy saved with these links, and marked
+     it as matching them if it was */
+  invalidate_fermion_links_keep_quda_gauge(fn_links);
+#else
   invalidate_fermion_links(fn_links);
+#endif
 #endif
 }
 

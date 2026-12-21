@@ -23,7 +23,13 @@
 void update_u(Real eps){
 
 #ifdef FN
+#if defined(USE_FL_RESIDENT) && defined(USE_GF_GPU)
+  /* The gauge pipeline updates QUDA's resident copy of the links and
+     returns it to the site links, which then still match it */
+  invalidate_fermion_links_keep_quda_gauge(fn_links);
+#else
   invalidate_fermion_links(fn_links);
+#endif
 #endif
 
   initialize_quda();

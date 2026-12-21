@@ -409,6 +409,22 @@ void invalidate_fermion_links(fermion_links_t *fl){
 #endif
 }
 
+#ifdef USE_FL_RESIDENT
+/*----------------------------------------*/
+/* Invalidate the fermion links structure, keeping QUDA's resident
+   gauge field marked as matching the site links.  Only for callers
+   that do not change the site links on the host, or whose change QUDA
+   makes itself on its resident copy (the gauge pipeline in update_u).
+   Leaves the mark as it was: if something else already changed the
+   links and dropped it, it stays dropped. */
+/*----------------------------------------*/
+
+void invalidate_fermion_links_keep_quda_gauge(fermion_links_t *fl){
+  if(fl == NULL)return;
+  invalidate_milc_hisq_links_t(fl->flg);
+}
+#endif
+
 /*----------------------------------------*/
 /* Restore links that may be invalid      */
 /*----------------------------------------*/
