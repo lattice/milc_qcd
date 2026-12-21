@@ -110,8 +110,14 @@ int ks_congrad_block_parity_gpu(int nsrc, su3_vector **t_src, su3_vector **t_des
   inv_args.mixed_precision = 0;
 #endif
 
+#ifdef USE_FL_RESIDENT
+  /* QUDA uses its resident links for fn->eps_naik */
+  su3_matrix* fatlink = NULL;
+  su3_matrix* longlink = NULL;
+#else
   su3_matrix* fatlink = get_fatlinks(fn);
   su3_matrix* longlink = get_lnglinks(fn);
+#endif
   const int quda_precision = qic->prec;
 
   double residual, relative_residual;
@@ -126,6 +132,9 @@ int ks_congrad_block_parity_gpu(int nsrc, su3_vector **t_src, su3_vector **t_des
   }
 
   inv_args.naik_epsilon = fn->eps_naik;
+#ifdef USE_FL_RESIDENT
+  inv_args.use_resident_links = 1;
+#endif
 
 #if (FERM_ACTION==HISQ)
   inv_args.tadpole = 1.0;

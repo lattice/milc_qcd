@@ -14,7 +14,9 @@
 fermion_links_t *create_fermion_links_from_site(int prec, int n_naiks, double *eps_naik){
   fermion_links_t *fl;
 
-#if defined(USE_FL_GPU) && defined(HAVE_QUDA)
+#if defined(USE_FL_RESIDENT)
+  su3_matrix *links = NULL; /* QUDA reads the links from the site structure */
+#elif defined(USE_FL_GPU) && defined(HAVE_QUDA)
   su3_matrix *links = create_G_from_site_quda();
 #else
   su3_matrix *links = create_G_from_site();
@@ -26,7 +28,8 @@ fermion_links_t *create_fermion_links_from_site(int prec, int n_naiks, double *e
   fl = create_fermion_links(prec, phases_in, links);
 #endif
 
-#if defined(USE_FL_GPU) && defined(HAVE_QUDA)
+#if defined(USE_FL_RESIDENT)
+#elif defined(USE_FL_GPU) && defined(HAVE_QUDA)
   destroy_G_quda(links);
 #else
   free(links);
@@ -38,7 +41,9 @@ void restore_fermion_links_from_site(fermion_links_t *fl, int prec){
 
   if(valid_fermion_links(fl, prec))return;
 
-#if defined(USE_FL_GPU) && defined(HAVE_QUDA)
+#if defined(USE_FL_RESIDENT)
+  su3_matrix *links = NULL; /* QUDA reads the links from the site structure */
+#elif defined(USE_FL_GPU) && defined(HAVE_QUDA)
   su3_matrix *links = create_G_from_site_quda();
 #else
   su3_matrix *links = create_G_from_site();
@@ -50,7 +55,8 @@ void restore_fermion_links_from_site(fermion_links_t *fl, int prec){
   restore_fermion_links(fl, prec, phases_in, links);
 #endif
 
-#if defined(USE_FL_GPU) && defined(HAVE_QUDA)
+#if defined(USE_FL_RESIDENT)
+#elif defined(USE_FL_GPU) && defined(HAVE_QUDA)
   destroy_G_quda(links);
 #else
   free(links);

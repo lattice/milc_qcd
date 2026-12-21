@@ -31,6 +31,9 @@ void destroy_fn_backlinks(fn_links_t *fn);
 
 fn_links_t *create_fn_links(void);
 fn_links_t *create_fn_links_uninitialized(void);
+#ifdef USE_FL_RESIDENT
+fn_links_t *create_fn_links_resident(void);
+#endif
 void destroy_fn_links(fn_links_t *fn);
 
 void init_ferm_links(fn_links_t *fn);

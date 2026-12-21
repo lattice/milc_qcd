@@ -54,6 +54,7 @@ static su3_matrix *create_m4_special(void){
 }
 
 static void destroy_m4_special(su3_matrix *m){
+  if(m == NULL)return;
   special_free(m);
 }
 
@@ -493,6 +494,7 @@ reorder_links(su3_matrix *link4, su3_matrix *link[]){
 /* Smear the W links to make the HISQ links.  Result in fn            */
 /*--------------------------------------------------------------------*/
 
+#ifndef USE_FL_RESIDENT
 static void  
 load_X_from_W(info_t *info, fn_links_t *fn, hisq_auxiliary_t *aux,
 	      ks_component_paths *p){
@@ -517,6 +519,8 @@ load_X_from_W(info_t *info, fn_links_t *fn, hisq_auxiliary_t *aux,
   info->final_flop = final_flop;
 
 }
+
+#endif
 
 /*--------------------------------------------------------------------*/
 /* Make the various auxiliary fat links.
@@ -551,6 +555,47 @@ load_hisq_aux_links_cpu(info_t *info, ks_action_paths_hisq *ap, hisq_auxiliary_t
   info->final_flop = final_flop;
 }
 
+#ifdef USE_FL_RESIDENT
+/*--------------------------------------------------------------------*/
+/* QUDA builds V and W from the gauge links in the site structure (or
+   from its resident copy, when the gauge field is resident) and keeps
+   them on the GPU.  The fat and long links for each Naik epsilon are
+   built from W when a solve first needs them. */
+
+static void
+write_path_coeffs(ks_component_paths *p, double coeff[6]){
+  coeff[0] = p->act_path_coeff.one_link;
+  coeff[1] = p->act_path_coeff.naik;
+  coeff[2] = p->act_path_coeff.three_staple;
+  coeff[3] = p->act_path_coeff.five_staple;
+  coeff[4] = p->act_path_coeff.seven_staple;
+  coeff[5] = p->act_path_coeff.lepage;
+}
+
+static void
+load_hisq_links_resident(info_t *info, ks_action_paths_hisq *ap){
+  double fat7_coeff[6], level2_coeff[6], naik_coeff[6];
+
+  write_path_coeffs(&ap->p1, fat7_coeff);
+  write_path_coeffs(&ap->p2, level2_coeff);
+  write_path_coeffs(&ap->p3, naik_coeff);
+
+  initialize_quda();
+
+  /* The callers have checked that the site links carry the KS phases */
+  QudaMILCSiteArg_t arg = newQudaMILCSiteArg();
+  qudaHisqLinksResident(MILC_PRECISION, fat7_coeff, level2_coeff, naik_coeff, &arg, 1);
+
+  /* As for load_hisq_aux_links_gpu */
+  info->final_flop = 61632.*volume/numnodes();
+  if( ap->p1.act_path_coeff.three_staple == 0.0 &&
+      ap->p1.act_path_coeff.lepage == 0.0 &&
+      ap->p1.act_path_coeff.five_staple == 0.0)
+    info->final_flop = 72.*volume/numnodes();
+}
+#endif
+
+#ifndef USE_FL_RESIDENT
 /*--------------------------------------------------------------------*/
 
 static void 
@@ -605,6 +650,8 @@ load_hisq_fn_links(info_t *info, fn_links_t *fn0, fn_links_t *fn_deps,
 
   info->final_flop = final_flop;
 }
+
+#endif
 
 /*-------------------------------------------------------------------*/
 /* Alexei's API follows...                                             */
@@ -689,6 +736,16 @@ create_hisq_auxiliary_t(ks_action_paths_hisq *ap, su3_matrix *links){
     terminate(1);
   }
   
+#ifdef USE_FL_RESIDENT
+  /* The auxiliary links are resident on the GPU */
+  aux->U_link = NULL;
+  aux->V_link = NULL;
+  aux->Y_unitlink = NULL;
+  aux->W_unitlink = NULL;
+  aux->WeqY = 0;
+  return aux;
+#endif
+
   aux->U_link = create_m4_special();
   aux->V_link = create_m4_special();
   aux->Y_unitlink = create_m4_special();
@@ -747,6 +804,24 @@ create_hisq_links_milc(info_t *info, fn_links_t **fn0, fn_links_t **fn_deps,
 
   *aux = create_hisq_auxiliary_t(ap, links);
   
+#ifdef USE_FL_RESIDENT
+  if(want_back){
+    node0_printf("create_hisq_links_milc: back links are not supported with USE_FL_RESIDENT\n");
+    terminate(1);
+  }
+
+  load_hisq_links_resident(info, ap);
+  final_flop += info->final_flop;
+
+  /* The fat and long links themselves are resident on the GPU */
+  *fn0 = create_fn_links_resident();
+  (*fn0)->preserve = 1;
+
+  if(want_deps || n_naiks > 1)
+    *fn_deps = create_fn_links_resident();
+  else
+    *fn_deps = NULL;
+#else
   load_hisq_aux_links(info, ap, *aux, links);
   final_flop += info->final_flop;
   
@@ -761,6 +836,7 @@ create_hisq_links_milc(info_t *info, fn_links_t **fn0, fn_links_t **fn_deps,
   load_hisq_fn_links(info, *fn0, *fn_deps, *aux, ap, links, 
 		     want_deps, want_back);
   final_flop += info->final_flop;
+#endif
 
   dtime += dclock();
   info->final_sec = dtime;

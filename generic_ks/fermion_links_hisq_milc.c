@@ -242,6 +242,10 @@ get_hisq_links_t_fn(hisq_links_t *hl, int i_naik, ferm_links_options_t *options)
     fn = hl->fn0;
     fn->preserve = 1;
   } else {
+#ifdef USE_FL_RESIDENT
+    /* QUDA builds these links from the resident W for eps_naik */
+    fn = create_fn_links_resident();
+#else
     fn = create_fn_links_uninitialized();
     if(options->want_back){
       fn->fatback = create_fatlinks_uninitialized();
@@ -249,6 +253,7 @@ get_hisq_links_t_fn(hisq_links_t *hl, int i_naik, ferm_links_options_t *options)
     }
     // fn = hl->fn0 + eps_naik[i_naik] * fn_deps
     scalar_mult_add_fn(hl->fn0, fn_deps, eps_naik[i_naik], fn);
+#endif
     fn->preserve = 0;
     fn->eps_naik = eps_naik[i_naik];
   }
@@ -397,6 +402,11 @@ destroy_fermion_links_hisq(fermion_links_t *fl){
 void invalidate_fermion_links(fermion_links_t *fl){
   if(fl == NULL)return;
   invalidate_milc_hisq_links_t(fl->flg);
+#ifdef USE_FL_RESIDENT
+  /* The gauge links are changing: QUDA must stop using its resident
+     copy of them */
+  qudaHisqLinksResidentInvalidate();
+#endif
 }
 
 /*----------------------------------------*/

@@ -178,8 +178,14 @@ int ks_multicg_offset_field_gpu(
 #endif
 
   int num_iters = 0; // number of iterations taken
+#ifdef USE_FL_RESIDENT
+  /* QUDA uses its resident links for fn->eps_naik */
+  su3_matrix* fatlink = NULL;
+  su3_matrix* longlink = NULL;
+#else
   su3_matrix* fatlink = get_fatlinks(fn);
   su3_matrix* longlink = get_lnglinks(fn);
+#endif
 
   initialize_quda();
 
@@ -198,6 +204,9 @@ int ks_multicg_offset_field_gpu(
   }
 
   inv_args.naik_epsilon = ksp[0].naik_term_epsilon;
+#ifdef USE_FL_RESIDENT
+  inv_args.use_resident_links = 1;
+#endif
   if (inv_args.naik_epsilon != fn->eps_naik) {
     node0_printf("%s: naik_epsilon in action (%e) does not match value in link (%e)\n",
                  myname, inv_args.naik_epsilon, fn->eps_naik);

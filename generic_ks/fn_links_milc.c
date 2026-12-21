@@ -325,6 +325,31 @@ create_fn_links_uninitialized(void){
 
   return fn;
 }
+#ifdef USE_FL_RESIDENT
+/* Create the structure without fat and lng members: QUDA holds the
+   links on the GPU and builds them for the structure's eps_naik when a
+   solve needs them */
+
+fn_links_t *
+create_fn_links_resident(void){
+
+  fn_links_t *fn;
+  char myname[] = "create_fn_links_resident";
+
+  fn = (fn_links_t *)malloc(sizeof(fn_links_t));
+  if(fn == NULL){
+    printf("%s: no room\n",myname);
+    terminate(1);
+  }
+
+  init_ferm_links(fn);
+  fn->preserve = 0;
+  fn->phase = create_link_phase_info();
+
+  return fn;
+}
+#endif
+
 /*-------------------------------------------------------------------*/
 void 
 destroy_fn_links(fn_links_t *fn){
@@ -342,11 +367,28 @@ destroy_fn_links(fn_links_t *fn){
 /* Accessors                                                         */
 /*-------------------------------------------------------------------*/
 
+#ifdef USE_FL_RESIDENT
+/* With resident links the host has no fat or long links: anything that
+   asks for them is a consumer the resident build does not support */
+static void
+no_host_links(const char *myname){
+  node0_printf("%s: the fat and long links are resident on the GPU (USE_FL_RESIDENT) "
+	       "and have no host copy\n", myname);
+  terminate(1);
+}
+#endif
+
 su3_matrix *get_lnglinks(fn_links_t *fn){
+#ifdef USE_FL_RESIDENT
+  if(fn->lng == NULL) no_host_links("get_lnglinks");
+#endif
   return fn->lng;
 }
 
 su3_matrix *get_fatlinks(fn_links_t *fn){
+#ifdef USE_FL_RESIDENT
+  if(fn->fat == NULL) no_host_links("get_fatlinks");
+#endif
   return fn->fat;
 }
 

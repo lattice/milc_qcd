@@ -316,8 +316,14 @@ void dslash_fn_field_cpu( su3_vector *src, su3_vector *dest, int parity,
 void dslash_fn_field( su3_vector *src, su3_vector *dest, int parity,
 		      fn_links_t *fn) {
 
+#ifdef USE_FL_RESIDENT
+  /* QUDA uses its resident links for fn->eps_naik */
+  su3_matrix* fatlink = NULL;
+  su3_matrix* longlink = NULL;
+#else
   su3_matrix* fatlink = get_fatlinks(fn);
   su3_matrix* longlink = get_lnglinks(fn);
+#endif
 
   // for newer versions of QUDA we need to invalidate the gauge field if the links are new
   int num_iters  = 0;
@@ -330,6 +336,9 @@ void dslash_fn_field( su3_vector *src, su3_vector *dest, int parity,
 
   QudaInvertArgs_t inv_args = {0};
   inv_args.naik_epsilon = fn->eps_naik;
+#ifdef USE_FL_RESIDENT
+  inv_args.use_resident_links = 1;
+#endif
 #if (FERM_ACTION==HISQ)
   inv_args.tadpole = 1.0;
 #else

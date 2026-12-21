@@ -15,6 +15,7 @@
 #include <quda_milc_interface.h>
 #include "../include/generic_quda.h"
 
+#ifndef USE_FL_RESIDENT
 static void
 write_path_coeffs_to_array(ks_component_paths paths, double array[6])
 {
@@ -26,6 +27,7 @@ write_path_coeffs_to_array(ks_component_paths paths, double array[6])
   array[5] = paths.act_path_coeff.lepage;
   return;
 }
+#endif
 
 void 
 fermion_force_multi_hisq_quda(info_t* info, int prec, Real eps, Real *residues, 
@@ -34,12 +36,14 @@ fermion_force_multi_hisq_quda(info_t* info, int prec, Real eps, Real *residues,
 {
   // Get the terms we need from the fermion links structure */
   ks_action_paths_hisq *ap = get_action_paths_hisq(fl);
-  hisq_auxiliary_t *aux = get_hisq_auxiliary(fl);
   int n_naiks = fermion_links_get_n_naiks(fl);
   double *eps_naik = fermion_links_get_eps_naik(fl);
+#ifndef USE_FL_RESIDENT
+  hisq_auxiliary_t *aux = get_hisq_auxiliary(fl);
   su3_matrix *U_link = aux->U_link;
   su3_matrix *V_link = aux->V_link;
   su3_matrix *W_unitlink = aux->W_unitlink;
+#endif
   int i;
   site *s;
   
@@ -88,10 +92,12 @@ fermion_force_multi_hisq_quda(info_t* info, int prec, Real eps, Real *residues,
     coeff[term+n_order_naik_total][1] = three_hop_naik_coeff[term];
   }
 
+#ifndef USE_FL_RESIDENT
   double level2_coeff[6];
   write_path_coeffs_to_array(ap->p2, level2_coeff);
   double fat7_coeff[6];
   write_path_coeffs_to_array(ap->p1, fat7_coeff);
+#endif
   
   /* Set HISQ reunitarization parameters for QUDA */
   /* Compare with default values set in su3_mat_op.c */
@@ -130,8 +136,14 @@ fermion_force_multi_hisq_quda(info_t* info, int prec, Real eps, Real *residues,
   Real* momentum = (Real*)qudaAllocatePinned(sites_on_node*4*sizeof(anti_hermitmat));
 
   qudaHisqParamsInit(params);
+#ifdef USE_FL_RESIDENT
+  /* QUDA uses the resident U, V and W the links were built from */
+  qudaHisqForceResident(MILC_PRECISION, n_order_naik_total, n_orders_naik_current, eps, coeff, (void**)multi_x,
+                        momentum);
+#else
   qudaHisqForce(MILC_PRECISION, n_order_naik_total, n_orders_naik_current, eps, coeff, (void**)multi_x,
                 level2_coeff, fat7_coeff, W_unitlink, V_link, U_link, momentum);
+#endif
 
   // append result
   FORALLSITES_OMP(i,s,){
