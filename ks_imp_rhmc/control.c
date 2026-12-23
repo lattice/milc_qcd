@@ -114,7 +114,10 @@ main( int argc, char **argv )
 	/* Make fermion links if not already done */
 	
 	STARTTIME;
-	invalidate_fermion_links(fn_links);
+	/* The links are still valid for the current gauge field: update()
+	   leaves them built at the final configuration, or invalidates them
+	   when it restores the old one after a rejection.  The next
+	   trajectory relies on this too. */
 	restore_fermion_links_from_site(fn_links, param.prec_pbp);
 	for(i = 0; i < param.num_pbp_masses; i++){
 #if FERM_ACTION == HISQ
