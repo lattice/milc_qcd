@@ -38,6 +38,15 @@
 #ifndef QUDA_MILC_HAVE_RESIDENT_LINKS
 #error "USE_FL_RESIDENT needs a QUDA with QUDA_MILC_HAVE_RESIDENT_LINKS"
 #endif
+/* With the gauge force and update on the GPU as well, QUDA keeps the
+   gauge field there for a whole trajectory and returns it to the site
+   links once, at its end (USE_GAUGE_RESIDENT) */
+#ifdef USE_GF_GPU
+#ifndef QUDA_MILC_HAVE_RESIDENT_GAUGE
+#error "USE_FL_RESIDENT with USE_GF_GPU needs a QUDA with QUDA_MILC_HAVE_RESIDENT_GAUGE"
+#endif
+#define USE_GAUGE_RESIDENT 1
+#endif
 #endif
 
 /* Define the fermion links "class" for FN-type actions.

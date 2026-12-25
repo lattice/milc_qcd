@@ -100,11 +100,20 @@ static Real pend_gauge, pend_ferm;
 static int fg_iters;
 static su3_vector **fg_multi_x;
 
+/* With the gauge field resident in QUDA for the trajectory
+   (USE_GAUGE_RESIDENT), the site links are stale during it and QUDA
+   alone saves and restores the gauge field */
+#if !(defined(USE_GAUGE_RESIDENT) && defined(FG_QUDA_GAUGE))
+#define FG_HOST_LINKS 1
+#endif
+
 /* Scratch space for the force-gradient update */
 #ifndef FG_QUDA_MOM
 static anti_hermitmat *mom_save = NULL;
 #endif
+#ifdef FG_HOST_LINKS
 static su3_matrix *link_save = NULL;
+#endif
 
 /* ------------------------------------------------------------------ */
 /* Set the momentum aside and continue with a zero momentum field */
@@ -131,24 +140,29 @@ static void restore_mom(void){
 #endif
 }
 
-/* The host links are always kept current (also in the QUDA gauge
-   pipeline, which returns the updated field), since the fat and long
-   links are built from them. */
+/* Unless QUDA holds the gauge field for the trajectory, the host links
+   are kept current (also in the QUDA gauge pipeline, which then returns
+   the updated field), since the fat and long links are built from
+   them. */
 static void save_links(void){
+#ifdef FG_HOST_LINKS
   int i, dir; site *s;
   FORALLSITES_OMP(i,s,private(dir)){
     for(dir=XUP;dir<=TUP;dir++) link_save[4*i+dir] = s->link[dir];
   } END_LOOP_OMP
+#endif
 #ifdef FG_QUDA_GAUGE
   qudaGaugeResidentSave();
 #endif
 }
 
 static void restore_links(void){
+#ifdef FG_HOST_LINKS
   int i, dir; site *s;
   FORALLSITES_OMP(i,s,private(dir)){
     for(dir=XUP;dir<=TUP;dir++) s->link[dir] = link_save[4*i+dir];
   } END_LOOP_OMP
+#endif
 #ifdef FG_QUDA_GAUGE
   qudaGaugeResidentRestore();
 #endif
@@ -270,11 +284,13 @@ int update_fg( int nsteps, Real eps, int n_inner, su3_vector **multi_x ){
     terminate(1);
   }
 #endif
+#ifdef FG_HOST_LINKS
   link_save = (su3_matrix *)malloc(4*sites_on_node*sizeof(su3_matrix));
   if(link_save == NULL){
     printf("update_fg(%d): no room for scratch fields\n", this_node);
     terminate(1);
   }
+#endif
 
   fg_multi_x = multi_x;
   fg_iters = 0;
@@ -300,7 +316,9 @@ int update_fg( int nsteps, Real eps, int n_inner, su3_vector **multi_x ){
 #ifndef FG_QUDA_MOM
   free(mom_save);  mom_save = NULL;
 #endif
+#ifdef FG_HOST_LINKS
   free(link_save); link_save = NULL;
+#endif
 
   return fg_iters;
 }

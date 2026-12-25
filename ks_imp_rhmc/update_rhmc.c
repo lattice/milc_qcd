@@ -324,6 +324,11 @@ int update() {
   /* copy link field to old_link */
   gauge_field_copy( F_OFFSET(link[0]), F_OFFSET(old_link[0]));
 #endif
+#ifdef USE_GAUGE_RESIDENT
+  /* QUDA keeps the evolving gauge field on the GPU: the site links
+     are stale until qudaGaugeResidentSync below */
+  qudaGaugeResidentDefer();
+#endif
   
   switch(int_alg){
     case INT_LEAPFROG:
@@ -739,6 +744,11 @@ int update() {
       terminate(1);
     break;
   }
+
+#ifdef USE_GAUGE_RESIDENT
+  /* return the gauge field to the site links */
+  qudaGaugeResidentSync();
+#endif
 
   /* find action */
   /* do conjugate gradient to get (Madj M)inverse * phi */
