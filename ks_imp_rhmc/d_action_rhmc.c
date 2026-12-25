@@ -7,6 +7,9 @@
 #include "../include/fermion_links.h"
 #include "../include/openmp_defs.h"
 #include "../include/generic_quda.h"
+#ifdef OMP
+#include <omp.h>
+#endif
 
 static Real ahmat_mag_sq(anti_hermitmat *pt);
 
@@ -43,6 +46,42 @@ double d_action_rhmc( su3_vector **multi_x, su3_vector *sumvec){
   return(g_action+h_action+f_action);
 }
 
+/* Sum of |v|^2 over the even sites of this node, added in a fixed order
+   for a given number of threads, so that the action is reproducible from
+   run to run: an OpenMP reduction adds the threads' partial sums in the
+   order the threads finish */
+static double even_magsq_sum( su3_vector *v ) {
+#ifdef OMP
+  int nthreads = omp_get_max_threads();
+  double *part = (double *)calloc(nthreads, sizeof(double));
+  double sum = 0.0;
+  int t;
+  if(part == NULL){
+    printf("even_magsq_sum(%d): no room for partial sums\n", this_node);
+    terminate(1);
+  }
+#pragma omp parallel num_threads(nthreads)
+  {
+    int me = omp_get_thread_num(), n = omp_get_num_threads(), i;
+    int lo = (int)(((long)even_sites_on_node * me) / n);
+    int hi = (int)(((long)even_sites_on_node * (me + 1)) / n);
+    double s = 0.0;
+    for( i=lo; i<hi; i++ ) s += magsq_su3vec( &(v[i]) );
+    part[me] = s;
+  }
+  for( t=0; t<nthreads; t++ ) sum += part[t];
+  free(part);
+  return sum;
+#else
+  double sum = 0.0;
+  int i;
+  FOREVENFIELDSITES(i){
+    sum += magsq_su3vec( &(v[i]) );
+  }
+  return sum;
+#endif
+}
+
 /* fermion contribution to the action */
 double fermion_action( su3_vector **multi_x, su3_vector *sumvec) {
   register int i;
@@ -69,9 +108,7 @@ double fermion_action( su3_vector **multi_x, su3_vector *sumvec) {
 		 inaik, rparam[iphi].naik_term_epsilon );
       ks_rateval( sumvec, F_OFFSET(phi[iphi]), multi_x, 
   		rparam[iphi].FA.res, rparam[iphi].FA.order, EVEN );
-      FOREVENFIELDSITES_OMP(i,default(shared) reduction(+:sum)){ /* phi is defined on even sites only */
-        sum += magsq_su3vec( &(sumvec[i]) );
-      } END_LOOP_OMP
+      sum += even_magsq_sum( sumvec ); /* phi is defined on even sites only */
       iphi++;
     }
     destroy_fn_links(fn);
